@@ -1,0 +1,30 @@
+{
+  "name": "card-madness-server",
+  "version": "1.0.0",
+  "description": "Card Madness Socket.IO game server",
+  "main": "dist/server.js",
+  "type": "module",
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "prestart": "npm install && npm run ts:build",
+    "ts:build": "npm run clean && tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "install-packs": "node scripts/install-packs.mjs",
+    "test": "npm run ts:build && node --test --test-concurrency=1 \"test/*.test.mjs\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "chalk": "^5.6.2",
+    "dotenv": "^17.2.3",
+    "log-update": "^7.0.2",
+    "socket.io": "^4.8.1",
+    "tar": "^7.5.24"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.2",
+    "socket.io-client": "^4.8.3",
+    "typescript": "^5.9.3"
+  }
+}
