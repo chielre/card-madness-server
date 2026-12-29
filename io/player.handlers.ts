@@ -1,4 +1,4 @@
-import { getCzarId, setPlayerLanguage, setReady, swapPlayerCard, unselectPlayerCard } from '../services/gameService.js'
+import { fillBlankCard, getCzarId, setPlayerLanguage, setReady, swapPlayerCard, unselectPlayerCard } from '../services/gameService.js'
 import { boostSelectionLock, handleStartIntroFlow, submitSelection } from '../services/phaseFlowService.js'
 import { clearSelectionLockTimer } from '../utils/selectionLockTimers.js'
 import { LOCK_BOOST_COOLDOWN_MS } from '../config/player.js'
@@ -46,6 +46,15 @@ export const registerPlayerHandlers = ({ io, socket, playerId, on, games }: Hand
         if ('error' in res) return reply(res)
         clearSelectionLockTimer({ lobbyId, playerId })
         io.to(lobbyId).emit('board:player-card-unselected', { playerId })
+        reply({ ok: true })
+    })
+
+    on('player:card-fill', ({ lobbyId, card, text }, reply) => {
+        if (!isLobbyId(lobbyId) || !isCardRef(card) || typeof text !== 'string') return reply(INVALID)
+        const res = fillBlankCard({ games, lobbyId, playerId, card, text })
+        if ('error' in res) return reply(res)
+
+        io.to(playerId).emit('room:player-cards-updated', { cards: res.player.white_cards })
         reply({ ok: true })
     })
 

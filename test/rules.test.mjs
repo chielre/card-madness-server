@@ -9,7 +9,7 @@ test('session:hello tells the client the rules', async (t) => {
     t.after(() => server.stop())
     const s = await client(server.url)
     const { rules, dev } = await ack(s, 'session:hello', {})
-    assert.deepEqual(rules.limits, { nameMaxLength: 25, passwordMaxLength: 64, lobbyCodeLength: 5 })
+    assert.deepEqual(rules.limits, { nameMaxLength: 25, passwordMaxLength: 64, lobbyCodeLength: 5, blankCardTextMaxLength: 80 })
     const { settings } = await ack(s, 'room:create', { hostName: 'A' })
     assert.deepEqual(rules.settings.defaults, settings)
     for (const [key, values] of Object.entries(rules.settings.options)) {

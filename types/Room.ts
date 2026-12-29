@@ -49,6 +49,8 @@ export interface LobbySettings {
     selectionLockTimeMs: number
     visibility: LobbyVisibility
     maxPlayers: number
+    blankCardsEnabled: boolean
+    blankCardsPerPlayer: number
 }
 
 export interface Room {
@@ -68,6 +70,7 @@ export interface Room {
     passwordHash: string | null
     createdAt: number
     bannedIds: string[]
+    nextBlankCardId?: number
 }
 
 export type Games = Map<string, Room>
