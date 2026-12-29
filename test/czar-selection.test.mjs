@@ -209,3 +209,24 @@ test('the vote ends when the time is up, and a restart of the server keeps it go
     }
     assert.equal(phase, 'board')
 })
+
+test('only the first question has an introduction, and the lottery and the vote come after it', () => {
+    process.env.CZAR_SELECTION_INTRO_MS = '3000'
+    process.env.CZAR_SELECTION_LEADIN_MS = '5000'
+    try {
+        const { game, ref } = setup('once')
+        const ask = () => {
+            const askedAt = Date.now()
+            gs.askCzarQuestion(ref)
+            const { lotteryStartsAt, votingOpensAt } = game.czarSelection
+            assert.equal(votingOpensAt - lotteryStartsAt, 5000)
+            return lotteryStartsAt - askedAt
+        }
+        assert.ok(ask() >= 3000)
+        game.czarSelection.status = 'tie'
+        assert.ok(ask() < 1000)
+    } finally {
+        delete process.env.CZAR_SELECTION_INTRO_MS
+        delete process.env.CZAR_SELECTION_LEADIN_MS
+    }
+})

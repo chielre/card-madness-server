@@ -60,6 +60,7 @@ export const startServer = async ({ env = {} } = {}) => {
             SERVER_WS_ORIGINS: '',
             STATE_FILE: 'off',
             CZAR_PICK_LEADIN_MS: '0',
+            CZAR_SELECTION_INTRO_MS: '0',
             ...env,
         },
         stdio: ['ignore', 'ignore', 'pipe'],
