@@ -1,5 +1,6 @@
 import { recordCzarRatingVote } from '../services/gameService.js'
 import { advanceTurn, completeCzarPick } from '../services/phaseFlowService.js'
+import { submitCzarVote } from '../services/czarSelectionService.js'
 import { resolveCzarRatingAndBroadcast } from '../services/czarRatingService.js'
 import { INVALID, isId, isLobbyId, isPlainObject, isVote } from './validate.js'
 import type { HandlerCtx } from './registerHandlers.js'
@@ -13,6 +14,11 @@ export const registerRoundHandlers = ({ io, playerId, on, games }: HandlerCtx) =
     on('czar:card-selected', ({ lobbyId, entry }, reply) => {
         if (!isLobbyId(lobbyId) || !isPlainObject(entry) || !isId(entry.playerId)) return reply(INVALID)
         reply(completeCzarPick({ io, games, lobbyId, playerId, entry: { playerId: entry.playerId } }))
+    })
+
+    on('czar:selection-vote', ({ lobbyId, playerId: targetId }, reply) => {
+        if (!isLobbyId(lobbyId) || !isId(targetId)) return reply(INVALID)
+        reply(submitCzarVote({ io, games, lobbyId, playerId, targetId }))
     })
 
     on('czar:rating-vote', ({ lobbyId, vote }, reply) => {

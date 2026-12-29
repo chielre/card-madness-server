@@ -6,7 +6,7 @@ import { DEFAULT_LANGUAGE, MAX_ANSWER_SLOTS, SUPPORTED_LANGUAGES } from "../conf
 import { randomInt } from "./random.js"
 import type { BaseCard, BlackCard } from "../types/Cards.js"
 import type { PackCards } from "../types/Pack.js"
-import type { Room } from "../types/Room.js"
+import type { CzarSelectionState, Room } from "../types/Room.js"
 
 export const keyOf = (c: BaseCard): string => `${c.pack}:${c.card_id}`
 
@@ -57,7 +57,8 @@ function loadCardsByPack(requestedLanguage = DEFAULT_LANGUAGE) {
         if (!file) continue
         try {
             const json = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")) as PackCards
-            cardsByPack[packId] = { black: json.black ?? [], white: json.white ?? [] }
+            const questions = Array.isArray(json.czar_questions) ? json.czar_questions : []
+            cardsByPack[packId] = { black: json.black ?? [], white: json.white ?? [], ...(questions.length ? { czar_questions: questions } : {}) }
         } catch (err) {
             console.warn(`[packs] ${file} is not valid JSON:`, (err as Error).message)
         }
@@ -108,6 +109,13 @@ export const pickUniqueRandomBlackCard = (game: Room, language = DEFAULT_LANGUAG
         cardsOf: (packId) => cardsByPack[packId]?.black,
         isAvailable: isDrawable,
     })
+}
+
+export const getCzarQuestions = (game: Room, language = DEFAULT_LANGUAGE): CzarSelectionState['question'][] => {
+    const cardsByPack = loadCardsByPack(language)
+    return (game.selectedPacks ?? []).filter(packExists).flatMap((pack) =>
+        (cardsByPack[pack]?.czar_questions ?? []).flatMap((text, question_id) =>
+            typeof text === "string" && text.trim() ? [{ pack, question_id }] : []))
 }
 
 export const pickFairWhiteCard = ({ packIds, cardsByPack, used }: {

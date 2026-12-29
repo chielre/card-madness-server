@@ -1,5 +1,6 @@
 import { getCurrentRound, isFull, isJoinable } from '../services/gameService.js'
 import { phaseTimers, roundTimers } from '../state/store.js'
+import { czarSelectionMaxRetries } from '../config/czarSelection.js'
 import { LOCK_BOOST_COOLDOWN_MS } from '../config/player.js'
 import { POINTS_CARD_SWAP_COST, POINTS_CZAR_PICKED, POINTS_CZAR_RATING_BONUS, POINTS_CZAR_SELECT } from '../config/points.js'
 import type { Room, RoundState } from '../types/Room.js'
@@ -37,6 +38,22 @@ export const publicRound = (round: RoundState | null, phase: string, viewerId: s
     }
     return view
 }
+
+export const publicCzarSelection = (game: Room, viewerId: string | null = null) => {
+    const selection = game.czarSelection
+    if (!selection) return null
+    const { votes, ...rest } = selection
+    return {
+        ...rest,
+        maxAttempts: czarSelectionMaxRetries() + 1,
+        votedIds: Object.keys(votes),
+        ...(selection.status === 'voting' ? {} : { votes }),
+        ...(viewerId && votes[viewerId] ? { myVote: votes[viewerId] } : {}),
+    }
+}
+
+export const emitCzarSelection = (io, game: Room) =>
+    io.to(game.lobbyId).emit('czar:selection-updated', { selection: publicCzarSelection(game) })
 
 const emitToEachPlayer = (io, game: Room, event: string, build: (viewerId: string) => unknown) => {
     game?.players?.forEach((p) => {
@@ -88,6 +105,7 @@ export const buildLobbySnapshot = (game: Room, viewerId: string) => {
             points: POINTS_CONFIG,
         },
         currentRound: publicRound(getCurrentRound(game), game.phase, viewerId),
+        czarSelection: publicCzarSelection(game, viewerId),
         currentRoundNumber: Number(game.currentRound) || 0,
         gameRound: Number(game.gameRound) || 0,
         phaseTimerPhase: phaseTimerState?.phase ?? '',

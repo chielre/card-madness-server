@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { getCurrentRound, givePlayerHand, joinGame, pickRandomSet, recordCzarRatingVote, setReady, getTurnPlayers } from './gameService.js'
+import { submitCzarVote } from './czarSelectionService.js'
 import { advanceTurn, completeCzarPick, submitSelection } from './phaseFlowService.js'
 import { resolveCzarRatingAndBroadcast } from './czarRatingService.js'
 import { emitPlayersUpdated } from '../io/emitters.js'
@@ -69,6 +70,14 @@ const castBotRatingVotes = ({ io, games, lobbyId }: Ctx, round: RoundState, bots
     }
 }
 
+const castBotCzarVotes = (ctx: Ctx, game: Room, bots: RoomPlayer[]) => {
+    for (const bot of bots) {
+        if (game.czarSelection?.status !== 'voting') return
+        if (game.czarSelection.votes[bot.id] || Math.random() >= BOT_VOTE_CHANCE_PER_TICK) continue
+        submitCzarVote({ ...ctx, playerId: bot.id, targetId: pickRandom(game.players).id })
+    }
+}
+
 const scheduleBotAdvance = (ctx: Ctx, game: Room, czarBot: RoomPlayer, round: RoundState) => {
     if (botAdvance.get(ctx.lobbyId)?.turn === game.currentRound) return
     const delay = round.czarRating ? BOT_POST_RATING_NEXT_MS : BOT_NEXT_ROUND_MS
@@ -86,6 +95,11 @@ const tickBotLobby = (ctx: Ctx) => {
 
     if (game.phase === 'lobby' || game.phase === 'starting') {
         readyBots(ctx, game, bots)
+        return true
+    }
+
+    if (game.phase === 'czar-selection') {
+        castBotCzarVotes(ctx, game, bots)
         return true
     }
 

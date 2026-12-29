@@ -1,11 +1,12 @@
 import type { BlackCard, CardSelector, PlayerSelectedCardEntry } from './Cards.js'
 import type { RoomPlayer } from './Player.js'
-import type { LobbyVisibility } from '../config/lobbySettings.js'
+import type { CzarSelectionMode, LobbyVisibility } from '../config/lobbySettings.js'
 
 export type Phase =
     | 'lobby'
     | 'starting'
     | 'intro'
+    | 'czar-selection'
     | 'board'
     | 'czar'
     | 'czar-result'
@@ -38,6 +39,18 @@ export interface RoundState {
     scores?: RoundScore[]
 }
 
+export interface CzarSelectionState {
+    question: { pack: string, question_id: number }
+    /** 1 for the first question, one higher for every new question after a tie */
+    attempt: number
+    status: 'voting' | 'tie' | 'decided'
+    /** Voter id -> id of the player voted for */
+    votes: Record<string, string>
+    ranking: { playerId: string, votes: number }[]
+    /** The first place was shared, so the server drew the czar */
+    drawn: boolean
+}
+
 export interface LobbySettings {
     keepLobbyOpen: boolean
     roundTimeMs: number
@@ -51,6 +64,8 @@ export interface LobbySettings {
     maxPlayers: number
     blankCardsEnabled: boolean
     blankCardsPerPlayer: number
+    czarSelectionMode: CzarSelectionMode
+    czarVoteTimeMs: number
 }
 
 export interface Room {
@@ -71,6 +86,10 @@ export interface Room {
     createdAt: number
     bannedIds: string[]
     nextBlankCardId?: number
+    czarSelection?: CzarSelectionState | null
+    /** Player ids in the order of the last czar vote */
+    czarOrder?: string[]
+    usedCzarQuestions?: string[]
 }
 
 export type Games = Map<string, Room>

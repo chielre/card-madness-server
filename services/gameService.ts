@@ -3,29 +3,32 @@ import {
     buildCardsInHandsSet,
     buildWhitePool,
     countAnswerSlots,
+    getCzarQuestions,
     getPackCards,
     keyOf,
     pickFairWhiteCard,
     pickUniqueRandomBlackCard,
 } from '../utils/cards.js'
-import { pickRandom, pickRandomDistinct, secureRandomInt } from '../utils/random.js'
+import { pickRandom, pickRandomDistinct, secureRandomInt, shuffle } from '../utils/random.js'
 import { POINTS_CZAR_PICKED, POINTS_CZAR_SELECT, POINTS_CARD_SWAP_COST, POINTS_CZAR_RATING_BONUS } from '../config/points.js'
 import { normalizeLobbySettings } from '../config/lobbySettings.js'
 import { BLANK_CARD_PACK, BLANK_CARD_TEXT_MAX_LENGTH, DEFAULT_LANGUAGE, HAND_SIZE, SUPPORTED_LANGUAGES } from '../config/cards.js'
+import { czarSelectionMaxRetries } from '../config/czarSelection.js'
 import { LOBBY_CODE_ATTEMPTS, LOBBY_CODE_LENGTH, LOBBY_LIST_MAX_ENTRIES, MAX_LOBBIES } from '../config/limits.js'
-import type { Games, Phase, Room, RoundState } from '../types/Room.js'
+import type { CzarSelectionState, Games, Phase, Room, RoundState } from '../types/Room.js'
 import type { RoomPlayer } from '../types/Player.js'
 import type { BaseCard, PlayerSelectedCardEntry, WhiteCard } from '../types/Cards.js'
 
-export const PHASES: readonly Phase[] = ['lobby', 'starting', 'intro', 'board', 'czar', 'czar-result', 'results']
+export const PHASES: readonly Phase[] = ['lobby', 'starting', 'intro', 'czar-selection', 'board', 'czar', 'czar-result', 'results']
 
 const TRANSITIONS: Record<Phase, ReadonlySet<Phase>> = {
     lobby: new Set(['starting']),
-    starting: new Set(['intro', 'board']),
-    intro: new Set(['board']),
+    starting: new Set(['intro', 'czar-selection', 'board']),
+    intro: new Set(['czar-selection', 'board']),
+    'czar-selection': new Set(['board']),
     board: new Set(['czar']),
     czar: new Set(['czar-result']),
-    'czar-result': new Set(['board', 'results']),
+    'czar-result': new Set(['czar-selection', 'board', 'results']),
     results: new Set(['lobby']),
 }
 
@@ -194,6 +197,12 @@ export const leaveGame = ({ games, lobbyId, playerId }: { games: Games, lobbyId:
     game.players = game.players.filter((p) => p.id !== playerId)
     game.czarQueue = (game.czarQueue ?? []).filter((id) => id !== playerId)
 
+    const selection = game.czarSelection
+    if (selection?.status === 'voting') {
+        selection.votes = Object.fromEntries(Object.entries(selection.votes)
+            .filter(([voterId, targetId]) => voterId !== playerId && targetId !== playerId))
+    }
+
     const round = getCurrentRound(game)
     if (round && game.phase === 'board') {
         round.playerSelectedCards = (round.playerSelectedCards ?? []).filter((e) => e.playerId !== playerId)
@@ -327,6 +336,12 @@ export const givePlayerHand = ({ games, lobbyId, playerId }: { games: Games, lob
     return { game: res.game, player: findPlayer(res.game, playerId) }
 }
 
+const clearCzarSelection = (game: Room) => {
+    game.czarSelection = null
+    game.czarOrder = []
+    game.usedCzarQuestions = []
+}
+
 export const prepareGame = ({ games, lobbyId }: { games: Games, lobbyId: string }) => {
     const game = games.get(lobbyId)
     if (!game) return { error: 'not_found' }
@@ -339,8 +354,91 @@ export const prepareGame = ({ games, lobbyId }: { games: Games, lobbyId: string 
     game.currentRound = 0
     game.gameRound = 0
     game.czarQueue = []
+    clearCzarSelection(game)
 
     return dealHands({ games, lobbyId })
+}
+
+const inCzarOrder = (game: Room) => {
+    const order = game.czarOrder ?? []
+    const ids = game.players.map((p) => p.id)
+    return [...order.filter((id) => ids.includes(id)), ...ids.filter((id) => !order.includes(id))]
+}
+
+export const needsCzarSelection = (game: Room) => {
+    const mode = game.settings.czarSelectionMode
+    if (mode === 'off' || !getCzarQuestions(game, game.language).length) return false
+
+    const startsGameRound = !(game.czarQueue ?? []).some((id) => findPlayer(game, id))
+    if (startsGameRound && game.gameRound >= game.settings.roundCount) return false
+    if (mode === 'always') return true
+    return startsGameRound && (mode === 'round' || game.gameRound === 0)
+}
+
+const pickCzarQuestion = (game: Room) => {
+    const keyOfQuestion = (q: CzarSelectionState['question']) => `${q.pack}:${q.question_id}`
+    const all = getCzarQuestions(game, game.language)
+    const used = new Set(game.usedCzarQuestions ?? [])
+    let available = all.filter((q) => !used.has(keyOfQuestion(q)))
+    if (!available.length) {
+        const last = game.usedCzarQuestions?.at(-1)
+        available = all.length > 1 ? all.filter((q) => keyOfQuestion(q) !== last) : all
+        game.usedCzarQuestions = []
+    }
+    const question = pickRandom(available)
+    if (question) game.usedCzarQuestions = [...(game.usedCzarQuestions ?? []), keyOfQuestion(question)]
+    return question
+}
+
+export const askCzarQuestion = ({ games, lobbyId }: { games: Games, lobbyId: string }) => {
+    const game = games.get(lobbyId)
+    if (!game) return { error: 'not_found' }
+    const question = pickCzarQuestion(game)
+    if (!question) return { error: 'no_czar_questions' }
+
+    const attempt = game.czarSelection?.status === 'tie' ? game.czarSelection.attempt + 1 : 1
+    game.czarSelection = { question, attempt, status: 'voting', votes: {}, ranking: [], drawn: false }
+    return { game }
+}
+
+export const hasEveryoneVotedForCzar = (game: Room) =>
+    game.czarSelection?.status === 'voting' && game.players.every((p) => game.czarSelection.votes[p.id])
+
+export const recordCzarVote = ({ games, lobbyId, playerId, targetId }: { games: Games, lobbyId: string, playerId: string, targetId: string }) => {
+    const game = games.get(lobbyId)
+    if (!game) return { error: 'not_found' }
+    if (!findPlayer(game, playerId)) return { error: 'player_not_found' }
+    if (game.phase !== 'czar-selection') return { error: 'invalid_phase' }
+    const selection = game.czarSelection
+    if (selection?.status !== 'voting') return { error: 'voting_closed' }
+    if (!findPlayer(game, targetId)) return { error: 'invalid_player' }
+    if (selection.votes[playerId]) return { error: 'already_voted' }
+
+    selection.votes[playerId] = targetId
+    return { game }
+}
+
+export const resolveCzarVote = ({ games, lobbyId }: { games: Games, lobbyId: string }) => {
+    const game = games.get(lobbyId)
+    if (!game) return { error: 'not_found' }
+    const selection = game.czarSelection
+    if (selection?.status !== 'voting') return { error: 'voting_closed' }
+
+    const targets = Object.values(selection.votes)
+    selection.ranking = shuffle(game.players)
+        .map((p) => ({ playerId: p.id, votes: targets.filter((id) => id === p.id).length }))
+        .sort((a, b) => b.votes - a.votes)
+
+    const [first, second] = selection.ranking
+    const tied = !!second && first.votes === second.votes
+    if (tied && targets.length && selection.attempt <= czarSelectionMaxRetries()) {
+        selection.status = 'tie'
+        return { game, tie: true }
+    }
+    selection.status = 'decided'
+    selection.drawn = tied
+    game.czarOrder = selection.ranking.map((entry) => entry.playerId)
+    return { game, tie: false }
 }
 
 export const planNextTurn = ({ games, lobbyId }: { games: Games, lobbyId: string }) => {
@@ -353,11 +451,14 @@ export const planNextTurn = ({ games, lobbyId }: { games: Games, lobbyId: string
     if (!game.czarQueue.length) {
         if ((Number(game.gameRound) || 0) >= game.settings.roundCount) return { done: true }
         game.gameRound = (Number(game.gameRound) || 0) + 1
-        game.czarQueue = game.players.map((p) => p.id)
+        game.czarQueue = inCzarOrder(game)
         if (!game.czarQueue.length) return { done: true }
     }
 
-    const czarId = game.czarQueue.shift()
+    const queuedId = game.czarQueue.shift()
+    const votedForThisTurn = game.settings.czarSelectionMode === 'always' && !!game.czarSelection
+    const czarId = votedForThisTurn ? inCzarOrder(game)[0] : queuedId
+    game.czarSelection = null
     const turn = (Number(game.currentRound) || 0) + 1
     return { done: false, turn, czarId, gameRound: game.gameRound }
 }
@@ -640,6 +741,7 @@ export const resetGameForLobby = ({ games, lobbyId }: { games: Games, lobbyId: s
     game.gameRound = 0
     game.czarQueue = []
     game.rounds = {}
+    clearCzarSelection(game)
     game.selectedPacks = []
     game.players = game.players.map((player) => ({
         ...player,
