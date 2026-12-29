@@ -1,4 +1,4 @@
-import { getPackVersions } from '../utils/packVersions.js'
+import { getPackFiles } from '../utils/packFiles.js'
 import { clientRules, devFeatures } from '../config/clientRules.js'
 import type { HandlerCtx } from './registerHandlers.js'
 
@@ -9,7 +9,7 @@ export const registerSessionHandlers = ({ on, playerId, socketRooms }: HandlerCt
             playerId,
             serverTime: Date.now(),
             lobbyId: [...(socketRooms.get(playerId) ?? [])][0] ?? null,
-            packs: getPackVersions(),
+            packs: getPackFiles().packs,
             rules: clientRules(),
             dev: devFeatures(),
         })

@@ -22,5 +22,16 @@ export interface PackMeta {
         fallback?: string
         supported_languages?: string[]
     }
+    extension?: { base_pack?: string }
+    background?: string[]
+    gradient_from?: string
+    gradient_to?: string
     [key: string]: unknown
+}
+
+/** What the client gets in session:hello. Mirrored in src/utils/packs.ts of the client repository. */
+export type ClientPack = Pick<PackMeta, 'id' | 'name' | 'author' | 'description' | 'translations' | 'nsfw' | 'extension' | 'language' | 'background' | 'gradient_from' | 'gradient_to'> & {
+    deprecatedNote: string | null
+    assets: { background?: string, logo?: string, partner?: string, music?: string }
+    cards: Record<string, string>
 }

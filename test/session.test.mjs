@@ -1,10 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
-import { ack, client, closeAll, handOf, sleep, startServer, waitFor } from './helpers.mjs'
-import { hashText, packVersion } from '../dist/utils/packVersions.js'
+import { ack, client, closeAll, handOf, sleep, startServer, tempDir, waitFor } from './helpers.mjs'
 
 const token = (name) => name.padEnd(40, '-')
 const player = (url, name, opts = {}) => client(url, { auth: { token: token(name), ...(opts.device ? { device: token(opts.device) } : {}) }, ...opts })
@@ -120,8 +118,7 @@ test('guessing lobby codes is limited per IP, over several connections', async (
 })
 
 test('a running game survives a hard restart', async (t) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-state-'))
-    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    const dir = tempDir('cm-state-')
     const env = { STATE_FILE: path.join(dir, 'lobbies.json') }
     const before = await startServer({ env })
     const { a, b, lobbyId, turnName, turn, idA } = await startGame(before.url)
@@ -149,18 +146,11 @@ test('a running game survives a hard restart', async (t) => {
 })
 
 test('an unreadable state file does not stop the server', async (t) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-state-'))
-    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    const dir = tempDir('cm-state-')
     const file = path.join(dir, 'lobbies.json')
     fs.writeFileSync(file, '{oops')
     const server = await startServer({ env: { STATE_FILE: file } })
     t.after(() => server.stop())
     assert.ok(server.isAlive())
     assert.ok(fs.existsSync(`${file}.corrupt`))
-})
-
-test('pack versions: same hash as the client', () => {
-    assert.equal(hashText('card madness'), '23zsvvx58x7')
-    const version = packVersion({ nl: { black: ['a'], white: ['b'] }, en: { white: ['c'] } })
-    assert.equal(packVersion({ en: { black: [], white: ['c'] }, nl: { white: ['b'], black: ['a'] } }), version)
 })

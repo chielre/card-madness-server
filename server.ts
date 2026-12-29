@@ -5,6 +5,7 @@ import { Server } from 'socket.io'
 
 import { games, socketRooms } from './state/store.js'
 import { registerHandlers } from './io/registerHandlers.js'
+import { createPackRequestHandler } from './io/packs.http.js'
 import { startConsole } from './console.js'
 import { updatePacksOnStart } from "./services/PackService.js"
 import { stopAllBotLoops } from "./services/botService.js"
@@ -14,6 +15,7 @@ import { stateFile } from "./config/paths.js"
 import { clearAllTimers } from "./utils/timers.js"
 import { createOriginCheck } from "./utils/origins.js"
 import { isDevStage } from "./utils/env.js"
+import { getPackFiles } from "./utils/packFiles.js"
 
 process.on("uncaughtException", (err) => console.error("[uncaughtException]", err))
 process.on("unhandledRejection", (err) => console.error("[unhandledRejection]", err))
@@ -30,7 +32,8 @@ await updatePacksOnStart()
 const originCheck = createOriginCheck(environment.WS_ORIGINS, { dev: isDevStage() })
 if (originCheck.warning) console.warn(originCheck.warning)
 
-const httpServer = createServer()
+getPackFiles()
+const httpServer = createServer(createPackRequestHandler({ isAllowedOrigin: originCheck.isAllowed }))
 const io = new Server(httpServer, {
     cors: {
         origin: (origin, cb) => originCheck.isAllowed(origin) ? cb(null, true) : cb(new Error("Not allowed by CORS")),

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import net from 'node:net'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { io } from 'socket.io-client'
@@ -9,6 +10,18 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 export const SERVER_DIR = path.resolve(__dirname, '..')
 export const FIXTURE_PACKS_DIR = path.join(__dirname, 'fixtures', 'packs')
 export const FIXTURE_MULTI_PACKS_DIR = path.join(__dirname, 'fixtures', 'packs-multi')
+
+// Removed when the test process ends: by then every server that uses the folder has stopped.
+export const tempDir = (prefix) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix))
+    process.on('exit', () => {
+        try {
+            fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+        } catch {
+        }
+    })
+    return dir
+}
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 

@@ -7,6 +7,7 @@ export const RATE_LIMITS = {
     default: { perSecond: 20, burst: 40 },
     cursor: { perSecond: 60, burst: 60 },
     password: { perSecond: 1, burst: 5 },
+    packFile: { perSecond: 10, burst: 300 },
 } as const
 
 export const PHASE_SET_DURATION_MIN_MS = 1000

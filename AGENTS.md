@@ -22,7 +22,7 @@ The card packs live in [`chielre/card-madness-packs`](https://github.com/chielre
 ├── types/               # Room, Player, Cards, Pack, Timers
 ├── utils/               # cards, packs, timers, selectionLockTimers
 ├── console.ts           # live terminal dashboard (chalk + log-update)
-├── scripts/             # install-packs.mjs, packs-lib.mjs (copies also live in the client repo)
+├── scripts/             # install-packs.mjs, packs-lib.mjs
 ├── test/                # node:test suites + fixture packs
 ├── packs/               # DOWNLOADED card content — git-ignored
 └── .env / .env.example  # server config
@@ -85,10 +85,14 @@ The czar advances rounds manually from `czar-result` (`round:next`), which eithe
 
 - `config/clientRules.ts` ↔ the types in `src/types/serverRules.ts`; `types/Room.ts` `LobbySettings` ↔ `src/types/lobbySettings.ts` (types only, no values)
 - `utils/cards.ts` (`:answer` / `:name` templating) ↔ `src/utils/cards.ts`
-- `utils/packVersions.ts` ↔ `src/utils/packVersions.ts` (same cards must give the same hash)
+- `types/Pack.ts` `ClientPack` ↔ `ServerPack` in `src/utils/packs.ts` (the pack list in `session:hello`)
 - `config/phaseDurations.ts` and `REVEAL_LEADIN_MS` in `czarRatingService.ts` ↔ the animations in the client's `Results.vue` and intro
 - Points: during `czar-result` the server does **not** broadcast `room:players-changed`; the client animates `round.scores` (`{ playerId, from, to }`, made in `gameService`). A new way to score has to update `scores`.
 - Socket events: run `npm run check:contract` in the client repo.
+
+### Pack files over HTTP
+
+The client has no packs of its own. At start `utils/packFiles.ts` reads the installed packs into memory and gives every file a link with a hash of its content: `/packs/<id>/<hash>/<file>`. `session:hello` sends the pack list with those links; `io/packs.http.ts` serves them on the same port as Socket.IO (cached for a year, gzip for the cards, CORS for `SERVER_WS_ORIGINS`, rate limit per IP). Only links in that list exist, anything else is a 404: never build a file path from the URL. New or changed packs need a server restart. A proxy in front of the server must forward `/packs/` too.
 
 The password of a lobby is never a setting: it travels next to `settings`, and only a scrypt hash is kept on the `Room`.
 

@@ -56,9 +56,10 @@ function loadCardsByPack(requestedLanguage = DEFAULT_LANGUAGE) {
         const file = resolvePackCardsFile(packId, language)
         if (!file) continue
         try {
-            const json = JSON.parse(fs.readFileSync(file, "utf8")) as PackCards
+            const json = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")) as PackCards
             cardsByPack[packId] = { black: json.black ?? [], white: json.white ?? [] }
-        } catch {
+        } catch (err) {
+            console.warn(`[packs] ${file} is not valid JSON:`, (err as Error).message)
         }
     }
 
