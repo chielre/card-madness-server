@@ -10,6 +10,7 @@ import {
     getCzarId,
     isEveryoneReady,
     lockPlayerSelection,
+    needsCzarSelection,
     pickCzarCard,
     planNextTurn,
     prepareGame,
@@ -17,6 +18,7 @@ import {
     setRound,
 } from './gameService.js'
 import { resolveCzarRatingAndBroadcast, startCzarRatingFlow } from './czarRatingService.js'
+import { continueCzarSelection, resumeCzarSelection, startCzarSelection } from './czarSelectionService.js'
 import { phaseTimer, roundTimer } from '../utils/timers.js'
 import {
     clearSelectionLockTimer,
@@ -106,6 +108,13 @@ export const handleStartIntroFlow = ({ io, games, lobbyId }: Ctx) => {
 }
 
 export const startNextTurn = ({ io, games, lobbyId, durationMs = 0 }: Ctx & { durationMs?: number }) => {
+    const game = games.get(lobbyId)
+    if (!game) return { error: 'not_found' }
+    if (needsCzarSelection(game)) return startCzarSelection({ io, games, lobbyId })
+    return startTurn({ io, games, lobbyId, durationMs })
+}
+
+export const startTurn = ({ io, games, lobbyId, durationMs = 0 }: Ctx & { durationMs?: number }) => {
     phaseTimer.clear(lobbyId)
     const plan = planNextTurn({ games, lobbyId })
     if ('error' in plan) return plan
@@ -287,6 +296,7 @@ export const resumeLobbyTimers = ({ io, games, lobbyId, phaseMs, roundMs, locks 
 
     if (game.phase === 'starting') resumePhase('starting', () => returnToLobbyFromStarting(ctx))
     if (game.phase === 'intro') resumePhase('intro', () => startNextTurn(ctx))
+    if (game.phase === 'czar-selection') resumeCzarSelection({ ...ctx, durationMs: phaseMs ?? 1000 })
     if (game.phase === 'czar') resumePhase('czar', () => completeCzarPick({ ...ctx, auto: true }))
     if (game.phase === 'board') {
         for (const { playerId, delayMs } of locks) {
@@ -325,6 +335,7 @@ export const skipToNextPhase = ({ io, games, lobbyId }: Ctx) => {
             game.players.forEach((p) => { p.ready = true })
             emitPlayersUpdated(io, game)
             return handleStartIntroFlow(ctx)
+        case 'czar-selection': return continueCzarSelection(ctx)
         case 'board': return startCzarPhase(ctx)
         case 'czar': return completeCzarPick({ ...ctx, auto: true })
         case 'results': return transitionPhase({ ...ctx, to: 'lobby' })
@@ -343,5 +354,5 @@ export const advanceTurn = ({ io, games, lobbyId, playerId }: Ctx & { playerId: 
     const res = startNextTurn({ io, games, lobbyId })
     if ('error' in res) return res
     const phase = games.get(lobbyId)?.phase as Phase
-    return phase === 'results' ? { ok: true, phase } : { ok: true, round: game.currentRound }
+    return phase !== 'board' ? { ok: true, phase } : { ok: true, round: game.currentRound }
 }

@@ -1,5 +1,6 @@
 import { leaveGame } from './gameService.js'
 import { completeCzarPick, returnToLobbyFromStarting, startNextTurn, tryStartCzarIfReady } from './phaseFlowService.js'
+import { finishCzarVoteIfComplete } from './czarSelectionService.js'
 import { abortGameToLobby } from './phaseService.js'
 import { stopBotLoop } from './botService.js'
 import { trackLeave } from './socketRoomService.js'
@@ -34,7 +35,9 @@ export const removePlayerFromLobby = ({ io, games, socketRooms, lobbyId, playerI
         return res
     }
 
-    if (game.phase === 'board') {
+    if (game.phase === 'czar-selection') {
+        finishCzarVoteIfComplete({ io, games, lobbyId })
+    } else if (game.phase === 'board') {
         tryStartCzarIfReady({ io, games, lobbyId })
     } else if (res.wasCzar && game.phase === 'czar') {
         completeCzarPick({ io, games, lobbyId, auto: true })
