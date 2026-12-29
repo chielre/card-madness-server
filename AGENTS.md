@@ -23,6 +23,7 @@ The card packs live in [`chielre/card-madness-packs`](https://github.com/chielre
 ├── utils/               # cards, packs, timers, selectionLockTimers
 ├── console.ts           # live terminal dashboard (chalk + log-update)
 ├── scripts/             # install-packs.mjs, packs-lib.mjs
+├── monitor/             # static page of the monitor dashboard (no build step)
 ├── test/                # node:test suites + fixture packs
 ├── packs/               # DOWNLOADED card content — git-ignored
 └── .env / .env.example  # server config
@@ -93,6 +94,10 @@ The czar advances rounds manually from `czar-result` (`round:next`), which eithe
 ### Pack files over HTTP
 
 The client has no packs of its own. At start `utils/packFiles.ts` reads the installed packs into memory and gives every file a link with a hash of its content: `/packs/<id>/<hash>/<file>`. `session:hello` sends the pack list with those links; `io/packs.http.ts` serves them on the same port as Socket.IO (cached for a year, gzip for the cards, CORS for `SERVER_WS_ORIGINS`, rate limit per IP). Only links in that list exist, anything else is a 404: never build a file path from the URL. New or changed packs need a server restart. A proxy in front of the server must forward `/packs/` too.
+
+### Monitor
+
+With `MONITOR_ENABLED=1`, `io/monitor.http.ts` starts a second, read-only HTTP listener on `MONITOR_PORT` for the home network. `services/metricsService.ts` counts traffic and `on(...)` events and saves them to `data/metrics.json`; `metrics()` is null when the monitor is off. **Never serve the monitor or its data on the game port**: that port is public. The monitor refuses proxied requests, addresses outside `MONITOR_ALLOW` and requests without the password. Never save plain IP addresses or send player names to it.
 
 The password of a lobby is never a setting: it travels next to `settings`, and only a scrypt hash is kept on the `Room`.
 

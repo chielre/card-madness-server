@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Card Madness monitor</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/app.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Card Madness</h1>
+        <div class="ranges" role="group" aria-label="Period">
+            <button type="button" data-range="1h" aria-pressed="true">Hour</button>
+            <button type="button" data-range="24h" aria-pressed="false">24 hours</button>
+            <button type="button" data-range="7d" aria-pressed="false">7 days</button>
+        </div>
+        <p id="status" role="status">Loading…</p>
+    </header>
+    <main id="main">
+        <section>
+            <h2>Now</h2>
+            <dl class="tiles" id="live"></dl>
+        </section>
+        <section>
+            <h2 id="period">Last hour</h2>
+            <dl class="tiles" id="totals"></dl>
+        </section>
+        <div class="charts" id="charts"></div>
+        <div class="tables">
+            <section class="card wide"><h3>Lobbies</h3><div class="scroll" id="lobbies"></div></section>
+            <section class="card wide"><h3>Log</h3><div class="scroll" id="log"></div></section>
+            <section class="card"><h3>Game events</h3><div class="scroll" id="events"></div></section>
+            <section class="card"><h3>IP addresses</h3><div class="scroll" id="clients"></div></section>
+            <section class="card"><h3>Unknown paths (404)</h3><div class="scroll" id="paths"></div></section>
+        </div>
+        <details class="card">
+            <summary>Charts as table</summary>
+            <div class="scroll" id="points"></div>
+        </details>
+    </main>
+    <div id="tooltip" hidden></div>
+</body>
+</html>

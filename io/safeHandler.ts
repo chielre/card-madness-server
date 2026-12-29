@@ -1,4 +1,5 @@
 import { RATE_LIMITS } from '../config/limits.js'
+import { metrics } from '../services/metricsService.js'
 import { createTokenBucket } from '../utils/tokenBucket.js'
 
 export type Ack = (response: unknown) => void
@@ -19,12 +20,16 @@ export const createSocketOn = (socket) => {
             const payload = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, any> : {}
 
             if (!buckets[bucket].take()) {
+                metrics()?.limitedEvent(event, socket.data.ip)
                 if (!silent) reply({ error: 'rate_limited' })
                 return
             }
+            const startedAt = performance.now()
             try {
                 await handler(payload, reply)
+                metrics()?.event(event, performance.now() - startedAt)
             } catch (err) {
+                metrics()?.event(event, performance.now() - startedAt, err)
                 console.error(`[${event}]`, err)
                 reply({ error: 'internal_error' })
             }

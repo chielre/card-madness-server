@@ -6,6 +6,8 @@ import { Server } from 'socket.io'
 import { games, socketRooms } from './state/store.js'
 import { registerHandlers } from './io/registerHandlers.js'
 import { createPackRequestHandler } from './io/packs.http.js'
+import { startMonitor } from './io/monitor.http.js'
+import { metrics } from './services/metricsService.js'
 import { startConsole } from './console.js'
 import { updatePacksOnStart } from "./services/PackService.js"
 import { stopAllBotLoops } from "./services/botService.js"
@@ -14,6 +16,7 @@ import { startPersistence } from "./services/persistenceService.js"
 import { stateFile } from "./config/paths.js"
 import { clearAllTimers } from "./utils/timers.js"
 import { createOriginCheck } from "./utils/origins.js"
+import { safe } from "./utils/safe.js"
 import { isDevStage } from "./utils/env.js"
 import { getPackFiles } from "./utils/packFiles.js"
 
@@ -43,11 +46,14 @@ const io = new Server(httpServer, {
 
 io.use(identifySocket)
 io.on('connection', (socket) => {
+    metrics()?.connect(socket.data.ip)
     registerHandlers({ io, socket, games, socketRooms })
 })
 
 const statePath = stateFile()
 const persistence = statePath ? startPersistence({ io, games, socketRooms, file: statePath }) : null
+
+const monitor = startMonitor({ io, httpServer, games, isAllowedOrigin: originCheck.isAllowed })
 
 httpServer.listen(environment.WS_PORT, environment.WS_HOST)
 
@@ -61,6 +67,7 @@ const shutdown = (signal: string) => {
     } catch (err) {
         console.error('[state] final save failed', err)
     }
+    safe('monitor-stop', () => monitor?.stop())()
     stopAllBotLoops()
     clearAllTimers()
     io.close(() => {
