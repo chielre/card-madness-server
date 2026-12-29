@@ -10,7 +10,7 @@ import {
 const CLIENT_EVENTS = [
     'session:hello', 'room:create', 'room:join', 'room:state', 'room:exists', 'room:list', 'room:leave', 'room:kick', 'room:settings-update',
     'room:phase-set', 'packs:update', 'player:ready', 'player:language', 'player:card-selected',
-    'player:card-unselected', 'player:card-swap', 'player:card-lock-boost', 'czar:cursor-update',
+    'player:card-unselected', 'player:card-swap', 'player:card-fill', 'player:card-lock-boost', 'czar:cursor-update',
     'czar:card-selected', 'czar:rating-vote', 'round:next', 'dev:spawn-bot', 'dev:next-phase',
 ]
 

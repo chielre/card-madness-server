@@ -14,6 +14,8 @@ export const LOBBY_SETTINGS_LIMITS = {
     selectionLockTimeMaxMs: 20_000,
     maxPlayersMin: 3,
     maxPlayersMax: 15,
+    blankCardsPerPlayerMin: 1,
+    blankCardsPerPlayerMax: 5,
     passwordMaxLength: 64,
 } as const
 
@@ -28,6 +30,8 @@ export const DEFAULT_LOBBY_SETTINGS = {
     selectionLockTimeMs: 10_000,
     visibility: 'private' as LobbyVisibility,
     maxPlayers: 10,
+    blankCardsEnabled: false,
+    blankCardsPerPlayer: 2,
 }
 
 const range = (min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => min + i)
@@ -40,6 +44,7 @@ export const LOBBY_SETTINGS_OPTIONS = {
     selectionLockTimeMs: [3_000, 5_000, 10_000, 15_000],
     maxPlayers: range(LOBBY_SETTINGS_LIMITS.maxPlayersMin, LOBBY_SETTINGS_LIMITS.maxPlayersMax),
     visibility: LOBBY_VISIBILITIES,
+    blankCardsPerPlayer: range(LOBBY_SETTINGS_LIMITS.blankCardsPerPlayerMin, LOBBY_SETTINGS_LIMITS.blankCardsPerPlayerMax),
 }
 
 type LobbySettingsInput = {
@@ -53,6 +58,8 @@ type LobbySettingsInput = {
     selectionLockTimeMs?: number
     visibility?: unknown
     maxPlayers?: number
+    blankCardsEnabled?: boolean
+    blankCardsPerPlayer?: number
 } | null | undefined
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
@@ -111,5 +118,12 @@ export const normalizeLobbySettings = (settings?: LobbySettingsInput) => ({
         DEFAULT_LOBBY_SETTINGS.maxPlayers,
         LOBBY_SETTINGS_LIMITS.maxPlayersMin,
         LOBBY_SETTINGS_LIMITS.maxPlayersMax
+    ),
+    blankCardsEnabled: toBoolean(settings?.blankCardsEnabled, DEFAULT_LOBBY_SETTINGS.blankCardsEnabled),
+    blankCardsPerPlayer: normalizeMs(
+        settings?.blankCardsPerPlayer,
+        DEFAULT_LOBBY_SETTINGS.blankCardsPerPlayer,
+        LOBBY_SETTINGS_LIMITS.blankCardsPerPlayerMin,
+        LOBBY_SETTINGS_LIMITS.blankCardsPerPlayerMax
     ),
 })

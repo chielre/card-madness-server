@@ -1,3 +1,4 @@
+import { BLANK_CARD_TEXT_MAX_LENGTH } from './cards.js'
 import { LOBBY_CODE_LENGTH } from './limits.js'
 import { DEFAULT_LOBBY_SETTINGS, LOBBY_SETTINGS_LIMITS, LOBBY_SETTINGS_OPTIONS } from './lobbySettings.js'
 import { MAX_PLAYER_NAME_LENGTH } from './player.js'
@@ -12,6 +13,7 @@ export const clientRules = () => ({
         nameMaxLength: MAX_PLAYER_NAME_LENGTH,
         passwordMaxLength: LOBBY_SETTINGS_LIMITS.passwordMaxLength,
         lobbyCodeLength: LOBBY_CODE_LENGTH,
+        blankCardTextMaxLength: BLANK_CARD_TEXT_MAX_LENGTH,
     },
 })
 

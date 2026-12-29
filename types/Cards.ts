@@ -8,6 +8,9 @@ export interface BaseCard {
 
 export interface WhiteCard extends BaseCard {
     names?: string[]
+    blank?: boolean
+    /** Only on blank cards: the text of the player, missing until it is filled in */
+    text?: string
 }
 
 export interface BlackCard extends BaseCard {

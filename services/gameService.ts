@@ -11,11 +11,11 @@ import {
 import { pickRandom, pickRandomDistinct, secureRandomInt } from '../utils/random.js'
 import { POINTS_CZAR_PICKED, POINTS_CZAR_SELECT, POINTS_CARD_SWAP_COST, POINTS_CZAR_RATING_BONUS } from '../config/points.js'
 import { normalizeLobbySettings } from '../config/lobbySettings.js'
-import { DEFAULT_LANGUAGE, HAND_SIZE, SUPPORTED_LANGUAGES } from '../config/cards.js'
+import { BLANK_CARD_PACK, BLANK_CARD_TEXT_MAX_LENGTH, DEFAULT_LANGUAGE, HAND_SIZE, SUPPORTED_LANGUAGES } from '../config/cards.js'
 import { LOBBY_CODE_ATTEMPTS, LOBBY_CODE_LENGTH, LOBBY_LIST_MAX_ENTRIES, MAX_LOBBIES } from '../config/limits.js'
 import type { Games, Phase, Room, RoundState } from '../types/Room.js'
 import type { RoomPlayer } from '../types/Player.js'
-import type { BaseCard, PlayerSelectedCardEntry } from '../types/Cards.js'
+import type { BaseCard, PlayerSelectedCardEntry, WhiteCard } from '../types/Cards.js'
 
 export const PHASES: readonly Phase[] = ['lobby', 'starting', 'intro', 'board', 'czar', 'czar-result', 'results']
 
@@ -74,6 +74,7 @@ const newPlayer = (player: Pick<RoomPlayer, 'id' | 'name'> & Partial<RoomPlayer>
     points: 0,
     pointsLost: 0,
     pointsLostThisRound: 0,
+    blankCardsDealt: 0,
 })
 
 const DEFAULT_CARD_NAME_POOL = ['Alex', 'Sam', 'Jamie', 'Taylor', 'Jordan', 'Riley', 'Morgan', 'Casey', 'Robin', 'Avery']
@@ -97,8 +98,10 @@ export const getRoundAnswerCount = (game: Room) => {
     return Math.max(1, countAnswerSlots(cardText(game, black, 'black')))
 }
 
+const isUnfilledBlank = (card: WhiteCard) => !!card.blank && card.text === undefined
+
 export const pickRandomSet = (game: Room, player: RoomPlayer) =>
-    pickRandomDistinct(player.white_cards ?? [], getRoundAnswerCount(game))
+    pickRandomDistinct((player.white_cards ?? []).filter((card) => !isUnfilledBlank(card)), getRoundAnswerCount(game))
 
 const getBoardContext = (games: Games, lobbyId: string, playerId: string) => {
     const game = games.get(lobbyId)
@@ -280,6 +283,16 @@ export const setPhase = ({ games, lobbyId, to }: { games: Games, lobbyId: string
     return { game }
 }
 
+const drawBlankCard = (game: Room, player: RoomPlayer): WhiteCard | null => {
+    const { blankCardsEnabled, blankCardsPerPlayer } = game.settings
+    const dealt = player.blankCardsDealt ?? 0
+    if (!blankCardsEnabled || dealt >= blankCardsPerPlayer || player.white_cards.some(isUnfilledBlank)) return null
+
+    player.blankCardsDealt = dealt + 1
+    game.nextBlankCardId = (game.nextBlankCardId ?? 0) + 1
+    return { pack: BLANK_CARD_PACK, card_id: game.nextBlankCardId, blank: true }
+}
+
 export const dealHands = ({ games, lobbyId, playerIds = null }: { games: Games, lobbyId: string, playerIds?: string[] | null }) => {
     const game = games.get(lobbyId)
     if (!game) return { error: 'not_found' }
@@ -294,6 +307,11 @@ export const dealHands = ({ games, lobbyId, playerIds = null }: { games: Games, 
     for (const player of targets) {
         player.white_cards = player.white_cards ?? []
         while (player.white_cards.length < HAND_SIZE) {
+            const blank = drawBlankCard(game, player)
+            if (blank) {
+                player.white_cards.push(blank)
+                continue
+            }
             const picked = pickFairWhiteCard({ packIds: pool.packIds, cardsByPack: pool.cardsByPack, used })
             if (!picked) return { error: 'not_enough_white_cards' }
             used.add(keyOf(picked))
@@ -374,6 +392,7 @@ export const selectPlayerCard = ({ games, lobbyId, playerId, cards }: { games: G
     for (const c of cards) {
         const match = player.white_cards?.find((hc) => sameCard(hc, c))
         if (!match) return { error: 'card_not_found' }
+        if (isUnfilledBlank(match)) return { error: 'card_not_filled' }
         if (seen.has(keyOf(match))) return { error: 'duplicate_card' }
         seen.add(keyOf(match))
         selectedCards.push(match)
@@ -409,6 +428,31 @@ export const lockPlayerSelection = ({ games, lobbyId, playerId }: { games: Games
     if (!entry) return { error: 'selection_not_found' }
     entry.locked = true
     return { game, round }
+}
+
+const HIDDEN_CHARACTERS = /[\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g
+const VISIBLE_CHARACTER = /[\p{L}\p{N}\p{P}\p{S}]/u
+
+const cleanBlankCardText = (text: string) =>
+    text.replace(HIDDEN_CHARACTERS, '').replace(/[\s\p{Cc}]+/gu, ' ').trim()
+
+export const fillBlankCard = ({ games, lobbyId, playerId, card, text }: { games: Games, lobbyId: string, playerId: string, card: BaseCard, text: string }) => {
+    const game = games.get(lobbyId)
+    if (!game) return { error: 'not_found' }
+    const player = findPlayer(game, playerId)
+    if (!player) return { error: 'player_not_found' }
+
+    const match = player.white_cards?.find((c) => sameCard(c, card))
+    if (!match) return { error: 'card_not_found' }
+    if (!match.blank) return { error: 'card_not_blank' }
+    if (!isUnfilledBlank(match)) return { error: 'already_filled' }
+
+    const cleaned = cleanBlankCardText(text)
+    if (!VISIBLE_CHARACTER.test(cleaned)) return { error: 'text_required' }
+    if (cleaned.length > BLANK_CARD_TEXT_MAX_LENGTH) return { error: 'text_too_long' }
+
+    match.text = cleaned
+    return { game, player }
 }
 
 export const swapPlayerCard = ({ games, lobbyId, playerId, card }: { games: Games, lobbyId: string, playerId: string, card: BaseCard }) => {
@@ -605,6 +649,7 @@ export const resetGameForLobby = ({ games, lobbyId }: { games: Games, lobbyId: s
         points: 0,
         pointsLost: 0,
         pointsLostThisRound: 0,
+        blankCardsDealt: 0,
     }))
     return { game }
 }
