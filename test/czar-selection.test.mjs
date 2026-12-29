@@ -12,7 +12,7 @@ for (const lang of ['en', 'nl']) {
     fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), czar_questions: ['Q0?', 'Q1?', 'Q2?', 'Q3?', 'Q4?'] }))
 }
 process.env.PACKS_DIR = packsDir
-const env = { PACKS_DIR: packsDir, CZAR_SELECTION_TIE_MS: '200', CZAR_SELECTION_RESULT_MS: '200' }
+const env = { PACKS_DIR: packsDir, CZAR_SELECTION_LEADIN_MS: '300', CZAR_SELECTION_TIE_MS: '200', CZAR_SELECTION_RESULT_MS: '200' }
 
 let gs, normalize, server
 before(async () => {
@@ -153,7 +153,10 @@ test('over the socket: secret vote, tie, new question, winner becomes czar', asy
     const { a, b, lobbyId } = await startSelection(server.url)
     const first = lastOf(a, 'czar:selection-updated').selection
     assert.equal(first.maxAttempts, 4)
-    assert.equal(lastOf(a, 'room:phase-timer').phase, 'czar-selection')
+    const timer = lastOf(a, 'room:phase-timer')
+    assert.equal(timer.phase, 'czar-selection')
+    const voteTimeMs = timer.expiresAt - first.votingOpensAt
+    assert.ok(Math.abs(voteTimeMs - (timer.durationMs - 300)) < 100, `the vote time starts after the lead-in: ${voteTimeMs}`)
 
     assert.deepEqual(await ack(a, 'czar:selection-vote', { lobbyId, playerId: a.id }), { ok: true })
     await sleep(50)

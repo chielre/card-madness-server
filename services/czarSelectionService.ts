@@ -1,7 +1,7 @@
 import { askCzarQuestion, hasEveryoneVotedForCzar, recordCzarVote, resolveCzarVote } from './gameService.js'
 import { schedulePhaseTimer, startTurn } from './phaseFlowService.js'
 import { transitionPhase } from './phaseService.js'
-import { czarSelectionResultMs, czarSelectionTieMs } from '../config/czarSelection.js'
+import { czarSelectionLeadInMs, czarSelectionResultMs, czarSelectionTieMs } from '../config/czarSelection.js'
 import { emitCzarSelection } from '../io/emitters.js'
 import type { Games } from '../types/Room.js'
 
@@ -27,7 +27,7 @@ export const startCzarSelection = (ctx: Ctx) => {
         if ('error' in moved) return moved
     }
     emitCzarSelection(io, game)
-    scheduleNextStep(ctx, game.settings.czarVoteTimeMs)
+    scheduleNextStep(ctx, czarSelectionLeadInMs() + game.settings.czarVoteTimeMs)
     return { game }
 }
 

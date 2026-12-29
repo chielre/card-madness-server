@@ -72,7 +72,7 @@ const castBotRatingVotes = ({ io, games, lobbyId }: Ctx, round: RoundState, bots
 
 const castBotCzarVotes = (ctx: Ctx, game: Room, bots: RoomPlayer[]) => {
     for (const bot of bots) {
-        if (game.czarSelection?.status !== 'voting') return
+        if (game.czarSelection?.status !== 'voting' || Date.now() < game.czarSelection.votingOpensAt) return
         if (game.czarSelection.votes[bot.id] || Math.random() >= BOT_VOTE_CHANCE_PER_TICK) continue
         submitCzarVote({ ...ctx, playerId: bot.id, targetId: pickRandom(game.players).id })
     }

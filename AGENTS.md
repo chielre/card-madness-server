@@ -73,7 +73,7 @@ The server is layered by responsibility — respect the layering when adding cod
 | `lobby` | Players join, host edits settings/packs, everyone readies up. | `room`/`player` handlers |
 | `starting` | All ready + ≥2 players → game prepares (`prepareGame` deals hands). | `handleStartIntroFlow` |
 | `intro` | Intro animation plays (with `DEV_SKIP_INTRO` the game goes from `starting` straight to `board`). | phase timer → `handleGameFlow` |
-| `czar-selection` | Only with the setting `czarSelectionMode` (`once`, `round`, `always`) and packs that have `czar_questions`: everyone answers a question with the name of a player. A shared first place gives a new question, at most `CZAR_SELECTION_MAX_RETRIES` times, then the server draws. | `czarSelectionService` (`czar:selection-vote`) |
+| `czar-selection` | Only with the setting `czarSelectionMode` (`once`, `round`, `always`) and packs that have `czar_questions`: everyone answers a question with the name of a player. A shared first place gives a new question, at most `CZAR_SELECTION_MAX_RETRIES` times, then the server draws. The vote time starts at `votingOpensAt`, after the lottery animation (`CZAR_SELECTION_LEADIN_MS`). | `czarSelectionService` (`czar:selection-vote`) |
 | `board` | Players drag a white card into the play slot; a 10s **selection lock** locks each pick. Round timer counts down. | `startRoundFlow`, selection-lock timers |
 | `czar` | Card selector (czar) reviews shuffled answers and picks the winner. | `startCzarPhase` |
 | `czar-result` | Reveal animation → (optional) audience rating → scoreboard → czar clicks "next round". | `round.handlers` (`czar:card-selected`, `round:next`) + `czarRatingService` |

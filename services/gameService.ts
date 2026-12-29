@@ -13,7 +13,7 @@ import { pickRandom, pickRandomDistinct, secureRandomInt, shuffle } from '../uti
 import { POINTS_CZAR_PICKED, POINTS_CZAR_SELECT, POINTS_CARD_SWAP_COST, POINTS_CZAR_RATING_BONUS } from '../config/points.js'
 import { normalizeLobbySettings } from '../config/lobbySettings.js'
 import { BLANK_CARD_PACK, BLANK_CARD_TEXT_MAX_LENGTH, DEFAULT_LANGUAGE, HAND_SIZE, SUPPORTED_LANGUAGES } from '../config/cards.js'
-import { czarSelectionMaxRetries } from '../config/czarSelection.js'
+import { czarSelectionLeadInMs, czarSelectionMaxRetries } from '../config/czarSelection.js'
 import { LOBBY_CODE_ATTEMPTS, LOBBY_CODE_LENGTH, LOBBY_LIST_MAX_ENTRIES, MAX_LOBBIES } from '../config/limits.js'
 import type { CzarSelectionState, Games, Phase, Room, RoundState } from '../types/Room.js'
 import type { RoomPlayer } from '../types/Player.js'
@@ -397,7 +397,7 @@ export const askCzarQuestion = ({ games, lobbyId }: { games: Games, lobbyId: str
     if (!question) return { error: 'no_czar_questions' }
 
     const attempt = game.czarSelection?.status === 'tie' ? game.czarSelection.attempt + 1 : 1
-    game.czarSelection = { question, attempt, status: 'voting', votes: {}, ranking: [], drawn: false }
+    game.czarSelection = { question, attempt, status: 'voting', votingOpensAt: Date.now() + czarSelectionLeadInMs(), votes: {}, ranking: [], drawn: false }
     return { game }
 }
 
