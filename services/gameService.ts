@@ -641,6 +641,7 @@ export const pickCzarCard = ({ games, lobbyId, playerId, entry }: { games: Games
     if (!round) return { error: 'round_not_found' }
     if (round.cardSelector?.player !== playerId) return { error: 'not_card_selector' }
     if (round.cardSelector.selectedCard && 'playerId' in round.cardSelector.selectedCard) return { error: 'already_selected' }
+    if (Date.now() < (round.czarPickOpensAt ?? 0)) return { error: 'pick_not_open' }
 
     const match = round.playerSelectedCards?.find((e) => e.playerId === entry?.playerId)
     if (!match) return { error: 'card_not_found' }
