@@ -34,6 +34,8 @@ export interface RoundState {
     cardSelector: CardSelector
     blackCard: BlackCard | null
     playerSelectedCards: PlayerSelectedCardEntry[]
+    /** The czar can pick from this moment, when every client shows the cards */
+    czarPickOpensAt?: number
     czarRating?: CzarRatingState
     /** Points of every player before and after this turn, card swaps included */
     scores?: RoundScore[]

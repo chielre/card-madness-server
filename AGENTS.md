@@ -75,7 +75,7 @@ The server is layered by responsibility — respect the layering when adding cod
 | `intro` | Intro animation plays (with `DEV_SKIP_INTRO` the game goes from `starting` straight to `board`). | phase timer → `handleGameFlow` |
 | `czar-selection` | Only with the setting `czarSelectionMode` (`once`, `round`, `always`) and packs that have `czar_questions`: everyone answers a question with the name of a player. A shared first place gives a new question, at most `CZAR_SELECTION_MAX_RETRIES` times, then the server draws. The vote time starts at `votingOpensAt`, after the lottery animation (`CZAR_SELECTION_LEADIN_MS`). | `czarSelectionService` (`czar:selection-vote`) |
 | `board` | Players drag a white card into the play slot; a 10s **selection lock** locks each pick. Round timer counts down. | `startRoundFlow`, selection-lock timers |
-| `czar` | Card selector (czar) reviews shuffled answers and picks the winner. | `startCzarPhase` |
+| `czar` | Card selector (czar) reviews shuffled answers and picks the winner. A pick (also by a bot) before `round.czarPickOpensAt` is refused with `pick_not_open`: the clients still show the cards being turned, ground and dealt (`config/czarPick.ts`, `CZAR_PICK_LEADIN_MS`). | `startCzarPhase` |
 | `czar-result` | Reveal animation → (optional) audience rating → scoreboard → czar clicks "next round". | `round.handlers` (`czar:card-selected`, `round:next`) + `czarRatingService` |
 | `results` | Final standings; host returns everyone to `lobby`. | `startResultsPhase` |
 
@@ -88,6 +88,7 @@ The czar advances rounds manually from `czar-result` (`round:next`), which eithe
 - `config/clientRules.ts` ↔ the types in `src/types/serverRules.ts`; `types/Room.ts` `LobbySettings` ↔ `src/types/lobbySettings.ts` (types only, no values)
 - `utils/cards.ts` (`:answer` / `:name` templating) ↔ `src/utils/cards.ts`
 - `types/Pack.ts` `ClientPack` ↔ `ServerPack` in `src/utils/packs.ts` (the pack list in `session:hello`)
+- `config/czarPick.ts` ↔ the length of the grind (`StoneBoard.vue`) and the deal (`RevealCards.vue`) in the client
 - `config/phaseDurations.ts` and `REVEAL_LEADIN_MS` in `czarRatingService.ts` ↔ the animations in the client's `Results.vue` and intro
 - Points: during `czar-result` the server does **not** broadcast `room:players-changed`; the client animates `round.scores` (`{ playerId, from, to }`, made in `gameService`). A new way to score has to update `scores`.
 - Socket events: run `npm run check:contract` in the client repo.

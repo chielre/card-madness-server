@@ -109,7 +109,7 @@ const tickBotLobby = (ctx: Ctx) => {
 
     if (game.phase === 'board') {
         playBotSets(ctx, game, round, bots)
-    } else if (game.phase === 'czar' && czarBot && !('playerId' in (round.cardSelector.selectedCard ?? {}))) {
+    } else if (game.phase === 'czar' && czarBot && Date.now() >= (round.czarPickOpensAt ?? 0) && !('playerId' in (round.cardSelector.selectedCard ?? {}))) {
         const entry = pickRandom(round.playerSelectedCards ?? [])
         if (entry) completeCzarPick({ ...ctx, playerId: czarBot.id, entry })
     } else if (game.phase === 'czar-result') {

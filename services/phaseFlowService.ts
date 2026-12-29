@@ -19,6 +19,7 @@ import {
 } from './gameService.js'
 import { resolveCzarRatingAndBroadcast, startCzarRatingFlow } from './czarRatingService.js'
 import { continueCzarSelection, resumeCzarSelection, startCzarSelection } from './czarSelectionService.js'
+import { czarPickLeadInMs } from '../config/czarPick.js'
 import { phaseTimer, roundTimer } from '../utils/timers.js'
 import {
     clearSelectionLockTimer,
@@ -252,6 +253,8 @@ export const startCzarPhase = ({ io, games, lobbyId, durationMs }: Ctx & { durat
     const round = getCurrentRound(game)
     if (!round) return
     round.playerSelectedCards = shuffle(round.playerSelectedCards ?? [])
+    const cardCount = round.playerSelectedCards.reduce((sum, entry) => sum + (entry.cards?.length ?? 0), 0)
+    round.czarPickOpensAt = Date.now() + czarPickLeadInMs(round.playerSelectedCards.length, cardCount)
     emitRoundUpdated(io, game)
 
     if (!findPlayer(game, getCzarId(game))) {
