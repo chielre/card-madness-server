@@ -47,9 +47,11 @@ export const buildPackFiles = () => {
 
     const describe = (meta: PackMeta): ClientPack | null => {
         const cards: ClientPack['cards'] = {}
+        let czarQuestionCount = 0
         for (const language of SUPPORTED_LANGUAGES) {
             const packCards = getPackCards(meta.id, language)
             if (!packCards) continue
+            czarQuestionCount = Math.max(czarQuestionCount, packCards.czar_questions?.length ?? 0)
             const body = Buffer.from(JSON.stringify(packCards))
             cards[language] = publish(meta.id, 'cards.json', { type: 'application/json; charset=utf-8', body, gzip: gzipSync(body) })
         }
@@ -65,7 +67,7 @@ export const buildPackFiles = () => {
         const { id, name, author, description, translations, nsfw, extension, language, background, gradient_from, gradient_to } = meta
         return {
             id, name, author, description, translations, nsfw, extension, language, background, gradient_from, gradient_to,
-            deprecatedNote: deprecatedNote(dir), assets, cards,
+            deprecatedNote: deprecatedNote(dir), assets, cards, czarQuestionCount,
         }
     }
 

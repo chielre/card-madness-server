@@ -37,8 +37,8 @@ test('normalizeLobbySettings clamps, defaults and ignores wrong types', () => {
 })
 
 test('setPhase follows the transition map', () => {
-    const phases = ['lobby', 'starting', 'intro', 'board', 'czar', 'czar-result', 'results']
-    const legal = new Set(['lobby>starting', 'starting>intro', 'starting>board', 'intro>board', 'board>czar', 'czar>czar-result', 'czar-result>board', 'czar-result>results', 'results>lobby'])
+    const phases = ['lobby', 'starting', 'intro', 'czar-selection', 'board', 'czar', 'czar-result', 'results']
+    const legal = new Set(['starting>czar-selection', 'intro>czar-selection', 'czar-selection>board', 'czar-result>czar-selection', 'lobby>starting', 'starting>intro', 'starting>board', 'intro>board', 'board>czar', 'czar>czar-result', 'czar-result>board', 'czar-result>results', 'results>lobby'])
     for (const from of phases) {
         for (const to of phases) {
             const games = new Map()

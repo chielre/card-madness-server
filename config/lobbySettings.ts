@@ -1,6 +1,10 @@
 export const LOBBY_VISIBILITIES = ['public', 'password', 'private'] as const
 export type LobbyVisibility = typeof LOBBY_VISIBILITIES[number]
 
+/** When the players vote on who becomes czar: never, at the start, every time everyone has been czar, or before every turn */
+export const CZAR_SELECTION_MODES = ['off', 'once', 'round', 'always'] as const
+export type CzarSelectionMode = typeof CZAR_SELECTION_MODES[number]
+
 export const LOBBY_SETTINGS_LIMITS = {
     roundTimeMinMs: 40_000,
     roundTimeMaxMs: 120_000,
@@ -14,6 +18,8 @@ export const LOBBY_SETTINGS_LIMITS = {
     selectionLockTimeMaxMs: 20_000,
     maxPlayersMin: 3,
     maxPlayersMax: 15,
+    czarVoteTimeMinMs: 10_000,
+    czarVoteTimeMaxMs: 120_000,
     passwordMaxLength: 64,
 } as const
 
@@ -28,6 +34,8 @@ export const DEFAULT_LOBBY_SETTINGS = {
     selectionLockTimeMs: 10_000,
     visibility: 'private' as LobbyVisibility,
     maxPlayers: 10,
+    czarSelectionMode: 'off' as CzarSelectionMode,
+    czarVoteTimeMs: 30_000,
 }
 
 const range = (min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => min + i)
@@ -40,6 +48,8 @@ export const LOBBY_SETTINGS_OPTIONS = {
     selectionLockTimeMs: [3_000, 5_000, 10_000, 15_000],
     maxPlayers: range(LOBBY_SETTINGS_LIMITS.maxPlayersMin, LOBBY_SETTINGS_LIMITS.maxPlayersMax),
     visibility: LOBBY_VISIBILITIES,
+    czarSelectionMode: CZAR_SELECTION_MODES,
+    czarVoteTimeMs: [15_000, 30_000, 60_000],
 }
 
 type LobbySettingsInput = {
@@ -53,6 +63,8 @@ type LobbySettingsInput = {
     selectionLockTimeMs?: number
     visibility?: unknown
     maxPlayers?: number
+    czarSelectionMode?: unknown
+    czarVoteTimeMs?: number
 } | null | undefined
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
@@ -67,6 +79,9 @@ const toNumber = (value, fallback) => {
 
 const toVisibility = (value): LobbyVisibility =>
     LOBBY_VISIBILITIES.includes(value) ? value : DEFAULT_LOBBY_SETTINGS.visibility
+
+const toCzarSelectionMode = (value): CzarSelectionMode =>
+    CZAR_SELECTION_MODES.includes(value) ? value : DEFAULT_LOBBY_SETTINGS.czarSelectionMode
 
 const normalizeMs = (value, fallback, min, max) =>
     clamp(Math.round(toNumber(value, fallback)), min, max)
@@ -111,5 +126,12 @@ export const normalizeLobbySettings = (settings?: LobbySettingsInput) => ({
         DEFAULT_LOBBY_SETTINGS.maxPlayers,
         LOBBY_SETTINGS_LIMITS.maxPlayersMin,
         LOBBY_SETTINGS_LIMITS.maxPlayersMax
+    ),
+    czarSelectionMode: toCzarSelectionMode(settings?.czarSelectionMode),
+    czarVoteTimeMs: normalizeMs(
+        settings?.czarVoteTimeMs,
+        DEFAULT_LOBBY_SETTINGS.czarVoteTimeMs,
+        LOBBY_SETTINGS_LIMITS.czarVoteTimeMinMs,
+        LOBBY_SETTINGS_LIMITS.czarVoteTimeMaxMs
     ),
 })

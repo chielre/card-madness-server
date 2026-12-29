@@ -1,6 +1,8 @@
 export interface PackCards {
     black: string[]
     white: string[]
+    /** Questions that the players answer with a name to choose the czar */
+    czar_questions?: string[]
 }
 
 export interface PackTranslation {
@@ -34,4 +36,5 @@ export type ClientPack = Pick<PackMeta, 'id' | 'name' | 'author' | 'description'
     deprecatedNote: string | null
     assets: { background?: string, logo?: string, partner?: string, music?: string }
     cards: Record<string, string>
+    czarQuestionCount: number
 }

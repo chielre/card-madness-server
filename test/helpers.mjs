@@ -132,7 +132,7 @@ export const deepSome = (value, pred, skipKeys = []) => {
     return Object.entries(value).some(([key, v]) => !skipKeys.includes(key) && deepSome(v, pred, skipKeys))
 }
 
-export const startTwoPlayerGame = async (url, settings = {}) => {
+export const startTwoPlayerGame = async (url, settings = {}, startEvent = 'board:round-started') => {
     const a = await client(url)
     const b = await client(url)
     const created = await ack(a, 'room:create', { hostName: 'A', language: 'en' })
@@ -146,7 +146,7 @@ export const startTwoPlayerGame = async (url, settings = {}) => {
     await waitFor(b, 'packs:updated')
     const started = await ack(a, 'room:phase-set', { lobbyId, phase: 'starting' })
     if (started?.error) throw new Error(`start failed: ${started.error}`)
-    const boardA = waitFor(a, 'board:round-started')
+    const boardA = waitFor(a, startEvent)
     await ack(a, 'player:ready', { lobbyId, ready: true })
     await ack(b, 'player:ready', { lobbyId, ready: true })
     await boardA
