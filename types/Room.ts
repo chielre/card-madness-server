@@ -46,6 +46,8 @@ export interface CzarSelectionState {
     /** 1 for the first question, one higher for every new question after a tie */
     attempt: number
     status: 'voting' | 'tie' | 'decided'
+    /** The end of the introduction; only a first question has one */
+    lotteryStartsAt: number
     votingOpensAt: number
     /** Voter id -> id of the player voted for */
     votes: Record<string, string>
