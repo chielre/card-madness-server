@@ -34,7 +34,7 @@ export interface PackMeta {
 /** What the client gets in session:hello. Mirrored in src/utils/packs.ts of the client repository. */
 export type ClientPack = Pick<PackMeta, 'id' | 'name' | 'author' | 'description' | 'translations' | 'nsfw' | 'extension' | 'language' | 'background' | 'gradient_from' | 'gradient_to'> & {
     deprecatedNote: string | null
-    assets: { background?: string, logo?: string, partner?: string, music?: string }
+    assets: { background?: string, logo?: string, partner?: string, author?: string, music?: string }
     cards: Record<string, string>
     czarQuestionCount: number
 }

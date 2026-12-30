@@ -14,6 +14,7 @@ const ASSETS = {
     background: { name: 'background.png', type: 'image/png' },
     logo: { name: 'logo.png', type: 'image/png' },
     partner: { name: 'partner.png', type: 'image/png' },
+    author: { name: 'author.png', type: 'image/png' },
     music: { name: 'music.mp3', type: 'audio/mpeg' },
 }
 const DEPRECATED_NOTE_MAX_WORDS = 500

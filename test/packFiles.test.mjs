@@ -12,6 +12,7 @@ const packsDir = () => {
     fs.cpSync(FIXTURE_PACKS_DIR, dir, { recursive: true })
     const pack = path.join(dir, 'test_pack')
     fs.writeFileSync(path.join(pack, 'logo.png'), 'logo')
+    fs.writeFileSync(path.join(pack, 'author.png'), 'author')
     fs.writeFileSync(path.join(pack, 'music.mp3'), 'music')
     fs.writeFileSync(path.join(pack, 'secret.txt'), 'secret')
     fs.writeFileSync(path.join(pack, 'DEPRECATED.MD'), 'Gone  soon')
@@ -46,7 +47,7 @@ test('session:hello lists the packs with links that work', async (t) => {
     const [bom, pack] = packs
     assert.equal(pack.name, 'Test')
     assert.equal(pack.deprecatedNote, 'Gone soon')
-    assert.deepEqual(Object.keys(pack.assets), ['logo', 'music'])
+    assert.deepEqual(Object.keys(pack.assets), ['logo', 'author', 'music'])
 
     const cards = await fetch(server.url + pack.cards.nl, { headers: { origin: ORIGIN } })
     assert.equal(cards.status, 200)
